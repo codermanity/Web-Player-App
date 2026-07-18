@@ -193,6 +193,7 @@ async function getDataFromAPI() {
     const response = await fetch(apiUrl);
 
     if (!response.ok) {
+        alert("API Fetch Error: " + response.status);
         throw new Error("API Error: " + response.status);
     }
 
