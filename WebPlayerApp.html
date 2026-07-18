@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web Player App</title>
+<link rel="icon" type="image/x-icon" href="https://img.icons8.com/?id=KQ5qZwOlaNdR&format=png&size=48&name=icons8-circled-play-button-48.png">
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background:#000;
+    color:#fff;
+    font-family:Arial,Helvetica,sans-serif;
+    overflow:hidden;
+}
+
+#controls{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    background:#111;
+    z-index:1000;
+}
+
+/* Accordion Header */
+#accordionHeader{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:14px;
+    background:#1b1b1b;
+    cursor:pointer;
+    user-select:none;
+    font-size:18px;
+    font-weight:bold;
+    border-bottom:1px solid #333;
+}
+
+#accordionHeader:hover{
+    background:#222;
+}
+
+#arrow{
+    transition:.3s;
+}
+
+/* original controls*/
+#accordionContent{
+    padding:10px;
+    display:flex;
+    gap:10px;
+    align-items:center;
+}
+
+#controls.collapsed #accordionContent{
+    display:none;
+}
+
+#controls.collapsed #arrow{
+    transform:rotate(-90deg);
+}
+
+#apiUrl{
+    width:175px;
+    padding:8px;
+    background:#222;
+    color:white;
+    border:1px solid #555;
+    border-radius:5px;
+}
+
+select,button{
+    padding:8px 12px;
+    background:#222;
+    color:#fff;
+    border:1px solid #555;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+button.active{
+    background:#00aaff;
+}
+
+
+#episodes{
+    display:flex;
+    gap:8px;
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    max-width:100%;
+    padding-bottom:5px;
+}
+
+/* Optional: scrollbar styling */
+#episodes::-webkit-scrollbar{
+    height:6px;
+}
+
+#episodes::-webkit-scrollbar-track{
+    background:#111;
+}
+
+#episodes::-webkit-scrollbar-thumb{
+    background:#555;
+    border-radius:10px;
+}
+
+#episodes button{
+    flex:0 0 auto;
+}
+
+
+#player{
+    position:absolute;
+    top:116px;
+    left:0;
+    width:100%;
+    height:calc(100vh - 108px);
+    transition:.3s;
+}
+
+#controls.collapsed + #player{
+    top:63px;
+    height:calc(100vh - 50px);
+}
+
+iframe{
+    width:100%;
+    height:100%;
+    border:none;
+}
+</style>
+</head>
+<body>
+
+<div id="controls">
+
+    <div id="accordionHeader">
+        <span>▶️ Media Library</span>
+        <span id="arrow">▼</span>
+    </div>
+
+    <div id="accordionContent">
+    
+        <input type="text" id="apiUrl" placeholder="Enter URL">
+        
+        <button onclick="init()">Load Data</button>
+    
+        <select id="seasonSelect" style="display:none;"></select>
+    
+        <div id="episodes" style="display:none;"></div>
+    </div>
+
+</div>
+
+<div id="player">
+    <iframe id="videoFrame" allowfullscreen></iframe>
+</div>
+
+<script>
+let data;
+
+const seasonSelect = document.getElementById("seasonSelect");
+const episodesDiv = document.getElementById("episodes");
+const frame = document.getElementById("videoFrame");
+
+/* Accordion */
+
+const controls = document.getElementById("controls");
+const header = document.getElementById("accordionHeader");
+
+header.addEventListener("click", () => {
+    controls.classList.toggle("collapsed");
+});
+
+async function getDataFromAPI() {
+
+    const apiUrl = document.getElementById("apiUrl").value.trim();
+
+    if (!apiUrl) {
+        alert("Please enter API URL");
+        return;
+    }
+
+    const response = await fetch(apiUrl);
+
+    if (!response.ok) {
+        throw new Error("API Error: " + response.status);
+    }
+
+    return await response.json();
+}
+
+async function init() {
+
+    seasonSelect.style.display = "none";
+    episodesDiv.style.display = "none";
+
+    seasonSelect.innerHTML = "";
+    episodesDiv.innerHTML = "";
+    
+
+    // Call API and assign response
+    data = await getDataFromAPI();
+
+    // Stop if no data
+    if (!data) {
+        return;
+    }
+
+    // Show controls after successful data load
+    seasonSelect.style.display = "block";
+    episodesDiv.style.display = "flex";
+
+    // Populate seasons
+    Object.keys(data).forEach(season => {
+        let option = document.createElement("option");
+        option.value = season;
+        option.textContent = season;
+        seasonSelect.appendChild(option);
+    });
+
+
+    function loadSeason(season) {
+
+        episodesDiv.innerHTML = "";
+
+        data[season].forEach((url, index) => {
+
+            let btn = document.createElement("button");
+            btn.textContent = "EP " + (index + 1);
+
+            btn.onclick = () => {
+
+                document.querySelectorAll("#episodes button")
+                    .forEach(b => b.classList.remove("active"));
+
+                btn.classList.add("active");
+                frame.src = url;
+
+            };
+
+            episodesDiv.appendChild(btn);
+
+        });
+
+        episodesDiv.querySelector("button").click();
+    }
+
+
+    seasonSelect.onchange = () => loadSeason(seasonSelect.value);
+
+    // Default season
+    loadSeason(Object.keys(data)[0]);
+}
+
+
+// Start page
+// init();
+
+</script>
+
+</body>
+</html>
