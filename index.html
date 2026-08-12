@@ -174,14 +174,14 @@ const seasonSelect = document.getElementById("seasonSelect");
 const episodesDiv = document.getElementById("episodes");
 const frame = document.getElementById("videoFrame");
 
-// On Enter Press Call API
+//On Enter Press Call API
 document.getElementById("apiUrl").addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
         event.preventDefault();
         init();
     }
 });
-    
+
 /* Accordion */
 
 const controls = document.getElementById("controls");
@@ -203,7 +203,6 @@ async function getDataFromAPI() {
     const response = await fetch(apiUrl);
 
     if (!response.ok) {
-        alert("API Fetch Error: " + response.status);
         throw new Error("API Error: " + response.status);
     }
 
