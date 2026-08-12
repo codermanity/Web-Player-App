@@ -154,6 +154,7 @@ iframe{
         
         <button onclick="init()">Load Data</button>
     
+        <select id="showSelect" style="display:none;"></select>
         <select id="seasonSelect" style="display:none;"></select>
     
         <div id="episodes" style="display:none;"></div>
@@ -168,10 +169,19 @@ iframe{
 <script>
 let data;
 
+const showSelect = document.getElementById("showSelect");
 const seasonSelect = document.getElementById("seasonSelect");
 const episodesDiv = document.getElementById("episodes");
 const frame = document.getElementById("videoFrame");
 
+// On Enter Press Call API
+document.getElementById("apiUrl").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        init();
+    }
+});
+    
 /* Accordion */
 
 const controls = document.getElementById("controls");
@@ -202,12 +212,13 @@ async function getDataFromAPI() {
 
 async function init() {
 
+    showSelect.style.display = "none";
     seasonSelect.style.display = "none";
     episodesDiv.style.display = "none";
 
+    showSelect.innerHTML = "";
     seasonSelect.innerHTML = "";
     episodesDiv.innerHTML = "";
-    
 
     // Call API and assign response
     data = await getDataFromAPI();
@@ -218,48 +229,72 @@ async function init() {
     }
 
     // Show controls after successful data load
-    seasonSelect.style.display = "block";
-    episodesDiv.style.display = "flex";
+    showSelect.style.display = "block";
 
-    // Populate seasons
-    Object.keys(data).forEach(season => {
+    // Populate shows
+    Object.keys(data).forEach(show => {
         let option = document.createElement("option");
-        option.value = season;
-        option.textContent = season;
-        seasonSelect.appendChild(option);
+        option.value = show;
+        option.textContent = show;
+        showSelect.appendChild(option);
     });
 
 
-    function loadSeason(season) {
+    function loadSeason(show) {
 
+        seasonSelect.innerHTML = "";
         episodesDiv.innerHTML = "";
 
-        data[season].forEach((url, index) => {
-
-            let btn = document.createElement("button");
-            btn.textContent = "EP " + (index + 1);
-
-            btn.onclick = () => {
-
-                document.querySelectorAll("#episodes button")
-                    .forEach(b => b.classList.remove("active"));
-
-                btn.classList.add("active");
-                frame.src = url;
-
-            };
-
-            episodesDiv.appendChild(btn);
-
+        // Populate seasons for selected show
+        Object.keys(data[show]).forEach(season => {
+            let option = document.createElement("option");
+            option.value = season;
+            option.textContent = season;
+            seasonSelect.appendChild(option);
         });
 
-        episodesDiv.querySelector("button").click();
+        seasonSelect.style.display = "block";
+        episodesDiv.style.display = "flex";
+
+        function loadEpisodes(season) {
+
+            episodesDiv.innerHTML = "";
+
+            data[show][season].forEach((url, index) => {
+
+                let btn = document.createElement("button");
+                btn.textContent = "EP " + (index + 1);
+
+                btn.onclick = () => {
+
+                    document.querySelectorAll("#episodes button")
+                        .forEach(b => b.classList.remove("active"));
+
+                    btn.classList.add("active");
+                    frame.src = url;
+
+                };
+
+                episodesDiv.appendChild(btn);
+
+            });
+
+            const firstEpisode = episodesDiv.querySelector("button");
+            if (firstEpisode) {
+                firstEpisode.click();
+            }
+        }
+
+        seasonSelect.onchange = () => loadEpisodes(seasonSelect.value);
+
+        // Default season
+        loadEpisodes(Object.keys(data[show])[0]);
     }
 
 
-    seasonSelect.onchange = () => loadSeason(seasonSelect.value);
+    showSelect.onchange = () => loadSeason(showSelect.value);
 
-    // Default season
+    // Default show
     loadSeason(Object.keys(data)[0]);
 }
 
